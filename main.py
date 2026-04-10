@@ -18,14 +18,8 @@ from src.embeddings import (
 from src.models import Document
 from src.store import EmbeddingStore
 
-SAMPLE_FILES = [
-    "data/python_intro.txt",
-    "data/vector_store_notes.md",
-    "data/rag_system_design.md",
-    "data/customer_support_playbook.txt",
-    "data/chunking_experiment_report.md",
-    "data/vi_retrieval_notes.md",
-]
+import glob
+SAMPLE_FILES = glob.glob("data/*.md") + glob.glob("data/*.txt")
 
 
 def load_documents_from_files(file_paths: list[str]) -> list[Document]:
@@ -45,13 +39,19 @@ def load_documents_from_files(file_paths: list[str]) -> list[Document]:
             continue
 
         content = path.read_text(encoding="utf-8")
-        documents.append(
-            Document(
-                id=path.stem,
-                content=content,
-                metadata={"source": str(path), "extension": path.suffix.lower()},
+        from src.chunking import SentenceChunker
+        chunker = SentenceChunker(max_sentences_per_chunk=3)
+        chunks = chunker.chunk(content)
+        print(f"[{path.stem}] -> Chia thành {len(chunks)} chunks bằng SentenceChunker")
+        
+        for idx, chunk_text in enumerate(chunks):
+            documents.append(
+                Document(
+                    id=f"{path.stem}_chunk_{idx}",
+                    content=chunk_text,
+                    metadata={"source": str(path), "extension": path.suffix.lower(), "chunk_index": idx},
+                )
             )
-        )
 
     return documents
 
